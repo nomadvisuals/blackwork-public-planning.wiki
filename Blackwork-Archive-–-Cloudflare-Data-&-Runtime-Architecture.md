@@ -295,4 +295,4 @@ This allows safe testing, rebuilds, and destructive operations without risk to p
 Blackwork’s asset system only works because these parts are designed to work together.
 
 
-<img width="8865" height="8857" alt="Blackwork App Environments-2026-01-04-083955" src="https://github.com/user-attachments/assets/4206a1d3-836b-4d01-8e1b-5ca23a0bde60" />
+<img width="1110" height="1107" alt="Blackwork App Environments-2026-01-04-083955" src="https://github.com/user-attachments/assets/4206a1d3-836b-4d01-8e1b-5ca23a0bde60" />
