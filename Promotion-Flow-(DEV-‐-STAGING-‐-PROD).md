@@ -409,3 +409,94 @@ Promotion in Blackwork is controlled and explicit.
 - Data and file promotion is copying R2 objects and D1 rows between environments.
 - Use STAGING as the gate.
 - Script it to prevent mistakes.
+
+
+<img width="1180" height="2118" alt="Blackwork App Environments-2026-01-04-162707" src="https://github.com/user-attachments/assets/5516f57a-14db-4e25-9e77-a79e0a3c5e56" />
+
+
+##MERMAID CHART CODE
+
+
+%%{init: {
+  "theme": "base",
+  "flowchart": { "curve": "basis" },
+  "themeVariables": {
+    "fontFamily": "Inter, system-ui, sans-serif",
+    "fontSize": "13px",
+    "primaryColor": "#f8fafc",
+    "primaryTextColor": "#0f172a",
+    "lineColor": "#64748b",
+    "tertiaryColor": "#f1f5f9"
+  }
+}}%%
+
+flowchart TB
+
+%% ---------- CLASS DEFINITIONS ----------
+classDef env fill:#ecfeff,stroke:#06b6d4,stroke-width:1px,color:#083344;
+classDef local fill:#eef2ff,stroke:#6366f1,stroke-width:1px,color:#1e1b4b;
+classDef delivery fill:#f8fafc,stroke:#64748b,stroke-width:1px,color:#0f172a;
+classDef users fill:#ffffff,stroke:#8b5cf6,stroke-width:1px,color:#0f172a;
+classDef note fill:#f8fafc,stroke:#94a3b8,stroke-dasharray:4 4,color:#334155;
+
+%% ---------- AXIS 1: ENVIRONMENTS ----------
+subgraph ENV["Axis 1: Deployment environments (isolated stacks)"]
+  direction LR
+  DEV["DEV<br>dev-assets.blackwork-assets.com<br>Worker + D1 + R2"]:::env
+  STAGING["STAGING<br>staging-assets.blackwork-assets.com<br>Worker + D1 + R2"]:::env
+  PROD["PROD<br>assets.blackwork-assets.com<br>Worker + D1 + R2"]:::env
+end
+
+%% ---------- LOCAL WORKFLOW ----------
+subgraph LOCAL["Local workflow (you)"]
+  direction TB
+  Branch["Feature branch<br>Develop + test in DEV"]:::local
+  PRMerge["Merge to main<br>Approved change"]:::local
+  DeployStaging["Deploy same commit to STAGING<br>Wrangler staging config"]:::local
+  Smoke["Smoke test on STAGING<br>UI + Admin + curl checks"]:::local
+  DeployProd["Deploy same commit to PROD<br>Wrangler prod config"]:::local
+end
+
+%% ---------- PROMOTION TRACKS ----------
+subgraph TRACKS["Promotion tracks (what gets promoted)"]
+  direction TB
+  CodeTrack["Track A: CODE promotion<br><br>Worker + app code<br>Promote by deploying the same git commit<br>DEV → STAGING → PROD"]:::delivery
+  DataTrack["Track B: CONTENT promotion (optional)<br><br>D1 rows: assets_metadata_v2<br>R2 objects: originals + previews<br>Promote by copying between envs<br>DEV → STAGING → PROD"]:::delivery
+end
+
+%% ---------- CONTENT PROMOTION STEPS ----------
+subgraph CONTENT["Content promotion steps (if you want parity)"]
+  direction TB
+  R2First["Step 1: Copy R2 first<br>Originals + previews<br>Keys must match exactly"]:::delivery
+  D1Second["Step 2: Copy D1 second<br>Export/import assets_metadata_v2<br>assetKey and key fields preserved"]:::delivery
+  Verify["Step 3: Verify integrity<br>Listings + delivery for known keys<br>No missing objects, no 404s"]:::delivery
+end
+
+%% ---------- NOTES ----------
+subgraph NOTES["Key rules"]
+  direction TB
+  SameCommit["Rule: Same commit<br>STAGING and PROD must run the exact commit that was tested"]:::note
+  Isolated["Rule: Isolated envs<br>Each env has its own Worker, D1, R2<br>No automatic syncing"]:::note
+  R2D1Match["Rule: D1 ↔ R2 must match<br>D1 row without R2 object = 404<br>R2 object without D1 row = not listed"]:::note
+end
+
+%% ---------- FLOWS ----------
+Branch --> PRMerge --> DeployStaging --> Smoke --> DeployProd
+
+PRMerge -- "Track A: deploy code" --> CodeTrack
+CodeTrack -- "Deploy to DEV" --> DEV
+CodeTrack -- "Deploy same commit to STAGING" --> STAGING
+CodeTrack -- "Deploy same commit to PROD" --> PROD
+
+PRMerge -. "If promoting content too" .-> DataTrack
+DataTrack --> R2First --> D1Second --> Verify
+R2First -- "Copy R2 DEV → STAGING" --> STAGING
+D1Second -- "Copy D1 DEV → STAGING" --> STAGING
+Verify -- "Gate for PROD" --> DeployProd
+
+SameCommit -. "Applies to" .-> DeployStaging
+SameCommit -. "Applies to" .-> DeployProd
+Isolated -. "Explains" .-> ENV
+R2D1Match -. "Explains" .-> CONTENT
+
+
